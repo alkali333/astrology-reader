@@ -177,8 +177,8 @@ as a revelation of staggering esoteric significance.""",
 ASTROLOGER_KEYS = list(ASTROLOGERS.keys())
 
 
-def get_openai_reading(chart_summary: str, api_key: str, model: str = "gpt-4o", astrologer: str = "The Sage") -> str:
-    client = OpenAI(api_key=api_key)
+def get_openai_reading(chart_summary: str, model: str = "gpt-4o", astrologer: str = "The Sage") -> str:
+    client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
     system_prompt = ASTROLOGERS.get(astrologer, ASTROLOGERS["The Sage"])["prompt"]
 
     response = client.chat.completions.create(
@@ -203,22 +203,26 @@ st.set_page_config(
     layout="wide",
 )
 
+# ── Password gate ─────────────────────────────────────────────────────────────
+if "authenticated" not in st.session_state:
+    st.session_state.authenticated = False
+
+if not st.session_state.authenticated:
+    st.title("\U0001f319 Astrology Birth Chart Reading")
+    pw = st.text_input("Enter password to access the app", type="password")
+    if pw:
+        if pw == st.secrets["APP_PASSWORD"]:
+            st.session_state.authenticated = True
+            st.rerun()
+        else:
+            st.error("Incorrect password.")
+    st.stop()
+
 st.title("\U0001f319 Astrology Birth Chart Reading")
 st.caption(
     "Generate your natal birth chart and receive a personalized AI reading. "
     "Powered by [kerykeion](https://github.com/g-battaglia/kerykeion) and OpenAI."
 )
-
-with st.sidebar:
-    st.header("Configuration")
-    api_key = st.text_input(
-        "OpenAI API Key",
-        type="password",
-        placeholder="sk-...",
-        help="Your key is used only for this request and never stored.",
-    )
-    if not api_key:
-        st.warning("Enter your OpenAI API key to enable AI readings.")
 
 countries, cities_by_country, city_data = load_geo_data()
 country_names = [name for name, _ in countries]
@@ -358,11 +362,11 @@ if submitted:
             st.error(f"Could not generate chart: {exc}")
             st.stop()
 
-    if api_key and st.session_state.chart_summary:
+    if st.session_state.chart_summary:
         with st.spinner("\U0001f52e Generating your personalized reading…"):
             try:
                 st.session_state.reading = get_openai_reading(
-                    st.session_state.chart_summary, api_key=api_key, model=ai_model, astrologer=astrologer_key
+                    st.session_state.chart_summary, model=ai_model, astrologer=astrologer_key
                 )
             except Exception as exc:
                 st.error(f"OpenAI error: {exc}")
@@ -378,5 +382,3 @@ if st.session_state.chart_summary:
         if st.session_state.reading:
             st.subheader("\U0001f52e Your Personal Reading")
             st.markdown(st.session_state.reading)
-        elif not api_key:
-            st.warning("Enter your OpenAI API key in the sidebar to generate a reading.")
