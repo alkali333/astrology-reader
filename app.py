@@ -177,12 +177,12 @@ as a revelation of staggering esoteric significance.""",
 ASTROLOGER_KEYS = list(ASTROLOGERS.keys())
 
 
-def get_openai_reading(chart_summary: str, model: str = "gpt-4o", astrologer: str = "The Sage") -> str:
+def get_openai_reading(chart_summary: str, astrologer: str = "The Sage") -> str:
     client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
     system_prompt = ASTROLOGERS.get(astrologer, ASTROLOGERS["The Sage"])["prompt"]
 
     response = client.chat.completions.create(
-        model=model,
+        model="gpt-4o-mini",
         messages=[
             {"role": "system", "content": system_prompt},
             {
@@ -235,7 +235,7 @@ for key in ("chart_summary", "reading"):
     st.session_state.setdefault(key, None)
 
 # ── Personal details ──────────────────────────────────────────────────────────
-c1, c2, c3 = st.columns(3)
+c1, c2 = st.columns(2)
 
 with c1:
     name = st.text_input("Full Name", placeholder="Jane Doe")
@@ -252,13 +252,6 @@ with c2:
         value=dtime(12, 0),
         step=60,
         help="Use the local time at your birth location. Exact time matters for house cusps and Rising sign.",
-    )
-
-with c3:
-    ai_model = st.selectbox(
-        "AI Model",
-        options=["gpt-4o", "gpt-4o-mini", "gpt-4-turbo"],
-        help="gpt-4o gives the most detailed readings; gpt-4o-mini is faster and cheaper.",
     )
 
 # ── Birth location ─────────────────────────────────────────────────────────────
@@ -366,7 +359,7 @@ if submitted:
         with st.spinner("\U0001f52e Generating your personalized reading…"):
             try:
                 st.session_state.reading = get_openai_reading(
-                    st.session_state.chart_summary, model=ai_model, astrologer=astrologer_key
+                    st.session_state.chart_summary, astrologer=astrologer_key
                 )
             except Exception as exc:
                 st.error(f"OpenAI error: {exc}")
